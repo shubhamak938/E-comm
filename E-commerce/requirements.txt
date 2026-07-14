@@ -1,0 +1,6 @@
+Sqlalchemy
+Pymysql
+Fastapi
+bcrypt
+pyjwt
+pgeocode
