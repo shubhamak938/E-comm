@@ -41,126 +41,20 @@ from commonservice import (
 from apis.users import route as usersRouter
 from apis.addresses import route as addressRouter
 from apis.categories import app as categoryRouter
+from apis.sub_cat import app as sub_categoriesRouter
+from apis.product import app as productRouter
 app = FastAPI()
 
 models.base.metadata.create_all(bind=engine)
 
 
-#---------------------------------USERS-------------------------------------
-
-
 app.include_router(usersRouter)
 app.include_router(addressRouter)
 app.include_router(categoryRouter)
+app.include_router(sub_categoriesRouter)
+app.include_router(productRouter)
 
 
-
-
-
-
-#-----------------------------category------------------------------
-
-
-
-
-#-----------------------------------sub_category-------------------------------------
-
-
-@app.post("/sub_category")
-async def subcategory(db: Annotated[Session, Depends(fundb)], subinp: sub_category):
-    new_subcategory = Sub_cat(
-        category_id=subinp.category_id,
-        sub_category_name=removespace(subinp.sub_category_name.capitalize()),
-    )
-    if not subcatuniquename(new_subcategory.sub_category_name, db):
-        raise HTTPException(status_code=400, detail="Already registered!")
-    db.add(new_subcategory)
-    db.commit()
-    db.refresh(new_subcategory)
-    return "Sub-category registered."
-
-@app.put("/update_subcategory/{id}")
-async def update_sub(
-    db:Annotated[Session,Depends(fundb)],id:int,category_id:int,sub_category_name:str):
-    subcat=db.query(Sub_cat).filter(Sub_cat.id==id).first()
-    if not subcat:
-        raise HTTPException(status_code=404, detail="Subcat not found")
-    subcat.category_id=category_id
-    subcat.sub_category_name=removespace(sub_category_name.capitalize())
-    db.commit()
-    db.refresh(subcat)
-    return "update successfully"
-
-@app.delete("/delete_subcategory/{id}")
-async def delete_subcategory(db:Annotated[Session,Depends(fundb)],id:int):
-    subcategory=db.query(Sub_cat).filter(Sub_cat.id==id).first()
-    if not subcategory:
-        raise HTTPException(status_code=404, detail="subcategory not exist")
-    db.delete(subcategory)
-    db.commit()
-    return "Deleted Successfully"
-
-
-@app.get("/subcat_display/{category_id}")
-async def displaysubcat(db: Annotated[Session, Depends(fundb)], category_id: int):
-    return db.query(Sub_cat).filter(Sub_cat.category_id == category_id).all()
-
-
-
-#--------------------------------------Product---------------------------------------
-
-
-@app.post("/reg_product")
-async def product(db: Annotated[Session, Depends(fundb)], proint: products,Files:UploadFile=File(...)):
-    reg_pro = Product(
-        sub_categories_id=proint.sub_categories_id,
-        product_name=proint.product_name.capitalize(),
-        description=proint.description,
-    )
-    sub_cat_exists = (
-        db.query(Sub_cat).filter(Sub_cat.id == reg_pro.sub_categories_id).first()
-    )
-    if not sub_cat_exists:
-        raise HTTPException(status_code=400, detail="Sub-category ID not found.")
-    if not productuniquename(reg_pro.product_name, db):
-        raise HTTPException(status_code=400, detail="Product already registered.")
-    db.add(reg_pro)
-    db.commit()
-    db.refresh(reg_pro)
-    return "Product registered successfully."
-
-
-@app.put("/update_product/{id}")
-async def updatepro(
-    db: Annotated[Session, Depends(fundb)], id: int, proint: updateprod):
-    exist_product = db.query(Product).filter(Product.id == id).first()
-    if not exist_product:
-        raise HTTPException(status_code=404, detail="Product not found.")
-    exist_product.cover_image = proint.cover_image
-    exist_product.description = proint.description
-    db.commit()
-    db.refresh(exist_product)
-    return "Updated successfully."
-
-
-@app.delete("/deleteproduct/{id}")
-async def deleteproduct(db: Annotated[Session, Depends(fundb)], id: int):
-    product_to_delete = db.query(Product).filter(Product.id == id).first()
-    if not product_to_delete:
-        raise HTTPException(status_code=404, detail="Product not found.")
-    db.delete(product_to_delete)
-    db.commit()
-    return "Deleted successfully."
-
-@app.get("/product/{id}")
-async def productdisplay(db: Annotated[Session, Depends(fundb)], id:int):
-    product=db.query(Product).filter(Product.id == id).first()
-    if not product:
-        raise HTTPException(status_code=404, detail="Product not found")
-    return product
-
-
-#-------------------------------Product_sku--------------------------------------
 
 
 @app.post("/regsku")

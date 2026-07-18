@@ -146,3 +146,8 @@ def image_size(file_path:str):
     if size> MAX_IMAGE_SIZE_BYTES:
         raise HTTPException(status_code=404,detail=f"image_size{os.path.basename(file_path)} must be 2MB!")
     
+def clean_decode(string):
+    pattern=r"[/(/)/'/,]"
+    out=re.sub(pattern,"",string)
+    result=re.split(" ",out)
+    return result
