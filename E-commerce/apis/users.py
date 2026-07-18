@@ -1,4 +1,5 @@
-from typing import Annotated
+from typing import Annotated,Optional
+import optional
 from models import User
 from sqlalchemy.orm import Session
 from fastapi import  Depends, HTTPException,APIRouter
@@ -6,7 +7,7 @@ from security import tokencreation,verifytoken
 from bsmod import (
     reguser,
     loginuser,
-    forgetpass
+    forgetpass,
 )
 from commonservice import (
     fundb,
@@ -15,6 +16,7 @@ from commonservice import (
     hash_passwd,
     login
 )
+from commonservice import clean_decode
 
 route=APIRouter(tags=["Users"])
 @route.post("/signin")
@@ -38,20 +40,16 @@ async def register(db: Annotated[Session, Depends(fundb)], userinp: reguser):
 
 @route.post("/login_user")
 async def loginusers(db: Annotated[Session, Depends(fundb)], usersinp: loginuser):
-    # userinput = User(
-    #     username=usersinp.username, password=hash_passwd(usersinp.password)
-    # )
-    # token=tokencreation(userinput)
-    # print(token)
+    userinput = User(
+        username=usersinp.username, password=hash_passwd(usersinp.password)
+    )
+    token=tokencreation(userinput)
     user = db.query(User).filter(User.username == usersinp.username,User.password==hash_passwd(usersinp.password)).first()
     if login(usersinp.username, hash_passwd(usersinp.password), db):
         
         token=tokencreation(user)
-        print(user.id)
-        print(token)
-        decode=verifytoken(token)
-        print(decode)
-        return "Login successful."
+        
+        return f"Login successful.{token}"
     
     raise HTTPException(status_code=404, detail="Username or password does not match!")
 
@@ -59,18 +57,25 @@ async def loginusers(db: Annotated[Session, Depends(fundb)], usersinp: loginuser
 @route.put("/update_user")
 async def update(
     db: Annotated[Session, Depends(fundb)],
-    name: str,
-    username: str,
-    emails: str,
-    contact: str,
+    name: str|None=None,
+    usernames: str|None=None,
+    emails: str|None= None,
+    contact: str|None= None,
+    token : str=str
 ):
-    user = db.query(User).filter(User.emails == emails).first()
+    decode=verifytoken(token)
+    username=(clean_decode(decode['sub'])[1])
+    user = db.query(User).filter(User.username == username).first()
     if not user:
         raise HTTPException(status_code=404, detail="User not found.")
-    user.name = name
-    user.username = username
-    user.contact = contact
-    user.emails = emails
+    if name is  not None:
+        user.name = name
+    if usernames is not None:
+        user.username = usernames
+    if contact is not None:
+        user.contact = contact
+    if emails is not None:
+        user.emails = emails
     db.commit()
     db.refresh(user)
     return "Updated successfully."
